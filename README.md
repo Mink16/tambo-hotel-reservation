@@ -29,7 +29,7 @@
 - Node.js >= 22
 - npm >= 11
 - Docker & Docker Compose (tambo セルフホスト用、メモリ **8GB 以上** を推奨)
-- OpenAI API キー (tambo の LLM バックエンド用)
+- LLM プロバイダの API キー (OpenAI, Anthropic, Google Gemini, Mistral 等 — tambo の LLM バックエンド用)
 
 ## セットアップ
 
@@ -60,16 +60,48 @@ API_KEY_SECRET=your-32-character-api-key-secret
 PROVIDER_KEY_SECRET=your-32-character-provider-secret
 NEXTAUTH_SECRET=your-nextauth-secret
 
-# LLM プロバイダ — OpenAI API キーを設定
+# LLM プロバイダ (任意) — OpenAI をフォールバックとして使う場合のみ設定
+# Anthropic 等の他プロバイダのみを使う場合はプレースホルダーのままでOK
+OPENAI_API_KEY=sk-your-openai-api-key
+EXTRACTION_OPENAI_API_KEY=sk-your-openai-api-key
 FALLBACK_OPENAI_API_KEY=sk-your-openai-api-key
+```
 
-# GitHub OAuth (ダッシュボードログイン用)
-# GitHub > Settings > Developer settings > OAuth Apps で作成
-#   Homepage URL: http://localhost:8260
-#   Callback URL: http://localhost:8260/api/auth/callback/github
+> **LLM プロバイダについて**: tambo は OpenAI 以外にも **Anthropic (Claude)**, Google Gemini, Mistral, Cerebras, および OpenAI 互換プロバイダをサポートしています。`docker.env` の `OPENAI_API_KEY` / `FALLBACK_OPENAI_API_KEY` は OpenAI のデフォルトモデル使用時のフォールバック専用です。Anthropic 等を使う場合、これらは未設定でも問題ありません。LLM プロバイダの API キーはダッシュボードの Settings > LLM Providers から登録します（手順 3 参照）。
+
+#### OAuth プロバイダの設定 (いずれか一つ)
+
+ダッシュボード (http://localhost:8260) へのログインに OAuth が必要です。GitHub または Google のいずれかを設定してください。
+
+**GitHub OAuth** の場合:
+
+GitHub > Settings > Developer settings > OAuth Apps で作成し、以下を設定:
+
+| 項目 | 値 |
+|------|-----|
+| Homepage URL | `http://localhost:8260` |
+| Authorization callback URL | `http://localhost:8260/api/auth/callback/github` |
+
+```bash
 GITHUB_CLIENT_ID=your-client-id
 GITHUB_CLIENT_SECRET=your-client-secret
 ```
+
+**Google OAuth** の場合:
+
+[Google Cloud Console](https://console.cloud.google.com/apis/credentials) で OAuth 2.0 クライアント ID を作成し、以下を設定:
+
+| 項目 | 値 |
+|------|-----|
+| 承認済みの JavaScript 生成元 | `http://localhost:8260` |
+| 承認済みのリダイレクト URI | `http://localhost:8260/api/auth/callback/google` |
+
+```bash
+GOOGLE_CLIENT_ID=your-client-id
+GOOGLE_CLIENT_SECRET=your-client-secret
+```
+
+#### Docker 起動
 
 ```bash
 # Docker 起動
@@ -83,12 +115,31 @@ GITHUB_CLIENT_SECRET=your-client-secret
 - **Web ダッシュボード**: http://localhost:8260
 - **API**: http://localhost:8261
 
-### 3. tambo API キーの取得
+#### docker.env の変更を反映する
 
-1. http://localhost:8260 にアクセスし、GitHub アカウントでログイン
+`docker.env` を編集した後は **`up -d`** でコンテナを再作成する必要があります。`restart` では環境変数の変更が反映されません。
+
+```bash
+cd tambo
+
+# 特定のサービスのみ再作成 (web / api / postgres / minio)
+docker compose --env-file docker.env up -d web
+
+# 全サービスを再作成
+docker compose --env-file docker.env up -d
+```
+
+> **注意**: `docker compose restart` は既存コンテナを停止→再起動するだけで、環境変数やイメージの変更を反映しません。設定変更時は必ず `up -d` を使ってください。
+
+### 3. tambo API キーと LLM プロバイダの設定
+
+1. http://localhost:8260 にアクセスし、OAuth プロバイダでログイン
 2. プロジェクトを作成
 3. Settings > API Keys から API キーを発行
-4. Settings > Provider Keys から OpenAI の API キーを登録
+4. Settings > LLM Providers で使用する LLM プロバイダとモデルを設定:
+   - プロバイダを選択 (OpenAI / **Anthropic** / Google Gemini / Mistral 等)
+   - モデルを選択 (例: Anthropic なら `claude-sonnet-4-5-20250929`)
+   - 選択したプロバイダの API キーを登録
 
 ### 4. hotel-app のセットアップ
 
