@@ -77,7 +77,7 @@ export function RoomStatusBoard({ rooms, checkIn, checkOut }: RoomStatusBoardPro
                     {roomTypeLabels[room.room_type] ?? room.room_type}
                   </div>
                   <div className="text-xs text-gray-500 mt-1">
-                    &yen;{room.price_per_night.toLocaleString()}/泊
+                    &yen;{(room.price_per_night ?? 0).toLocaleString()}/泊
                   </div>
                   <div className="text-xs text-gray-400">最大{room.max_guests}名</div>
                 </div>

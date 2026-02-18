@@ -80,7 +80,7 @@ function StatCard({
   );
 }
 
-export function ReservationStats(props: ReservationStatsProps) {
+export function ReservationStats(props: Partial<ReservationStatsProps>) {
   const pieData = (props.revenueByRoomType ?? []).map((item) => ({
     name: roomTypeLabels[item.room_type] ?? item.room_type,
     value: item.revenue,
@@ -98,24 +98,24 @@ export function ReservationStats(props: ReservationStatsProps) {
         <StatCard
           icon={CalendarCheck}
           label="総予約数"
-          value={`${props.totalReservations}件`}
-          sub={`確定: ${props.confirmedCount} / チェックイン: ${props.checkedInCount}`}
+          value={`${props.totalReservations ?? 0}件`}
+          sub={`確定: ${props.confirmedCount ?? 0} / チェックイン: ${props.checkedInCount ?? 0}`}
         />
         <StatCard
           icon={TrendingUp}
           label="総売上"
-          value={`¥${props.totalRevenue.toLocaleString()}`}
+          value={`¥${(props.totalRevenue ?? 0).toLocaleString()}`}
         />
         <StatCard
           icon={BedDouble}
           label="稼働率"
-          value={`${props.occupancyRate}%`}
-          sub={`${props.occupiedRooms}/${props.totalRooms}室`}
+          value={`${props.occupancyRate ?? 0}%`}
+          sub={`${props.occupiedRooms ?? 0}/${props.totalRooms ?? 0}室`}
         />
         <StatCard
           icon={Users}
           label="キャンセル"
-          value={`${props.cancelledCount}件`}
+          value={`${props.cancelledCount ?? 0}件`}
         />
       </div>
 

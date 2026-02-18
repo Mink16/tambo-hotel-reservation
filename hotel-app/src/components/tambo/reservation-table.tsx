@@ -92,7 +92,7 @@ export function ReservationTable({ reservations, title }: ReservationTableProps)
                       {status.label}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right">&yen;{r.total_price.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-right">&yen;{(r.total_price ?? 0).toLocaleString()}</td>
                 </tr>
               );
             })}

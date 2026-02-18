@@ -92,7 +92,7 @@ export function ReservationCard(props: ReservationCardProps) {
         </div>
         <div className="flex items-center gap-2">
           <CreditCard className="w-4 h-4 text-gray-400" />
-          <span className="text-sm font-medium">&yen;{props.total_price.toLocaleString()}</span>
+          <span className="text-sm font-medium">&yen;{(props.total_price ?? 0).toLocaleString()}</span>
         </div>
         {props.special_requests && (
           <div className="flex items-start gap-2 bg-yellow-50 rounded p-2">

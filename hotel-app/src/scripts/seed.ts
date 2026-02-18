@@ -70,7 +70,92 @@ const insertRoomMany = db.transaction((rooms: RoomDef[]) => {
 insertRoomMany(rooms);
 console.log(`✓ ${rooms.length} rooms inserted`);
 
-// Mock reservations
+// --- 1200 reservations generator ---
+
+// Seeded random number generator for reproducibility
+let seed = 42;
+function rand(): number {
+  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+  return seed / 0x7fffffff;
+}
+
+function pick<T>(arr: T[]): T {
+  return arr[Math.floor(rand() * arr.length)];
+}
+
+function randInt(min: number, max: number): number {
+  return min + Math.floor(rand() * (max - min + 1));
+}
+
+function formatDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function addDays(d: Date, n: number): Date {
+  const r = new Date(d);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+
+const lastNames = [
+  "田中", "佐藤", "鈴木", "高橋", "伊藤", "渡辺", "山本", "中村", "小林", "加藤",
+  "吉田", "松本", "井上", "木村", "林", "清水", "山田", "阿部", "森田", "藤田",
+  "岡田", "前田", "石田", "上田", "西村", "三浦", "藤井", "太田", "松田", "原田",
+  "岡本", "中島", "村上", "長谷川", "近藤", "石井", "斉藤", "坂本", "遠藤", "青木",
+  "藤原", "西田", "福田", "山口", "野村", "池田", "橋本", "河野", "武田", "小川",
+  "後藤", "菅原", "市川", "今井", "内田", "宮崎", "安藤", "平野", "大野", "新井",
+  "丸山", "高木", "増田", "小山", "野口", "菊池", "佐々木", "千葉", "杉山", "古川",
+  "水野", "岩崎", "辻", "木下", "久保", "工藤", "原", "横山", "松井", "大塚",
+];
+
+const firstNamesMale = [
+  "太郎", "一郎", "健太", "大輔", "誠", "翔太", "拓也", "修平", "隆", "康弘",
+  "勇気", "浩二", "隼人", "和也", "直樹", "雄太", "亮", "大地", "悠斗", "蓮",
+  "陸", "悠真", "颯太", "律", "朝陽", "結翔", "湊", "新", "樹", "大翔",
+  "正義", "英明", "博之", "剛", "哲也", "裕介", "慎吾", "龍一", "将太", "啓介",
+];
+
+const firstNamesFemale = [
+  "花子", "美咲", "恵", "涼子", "裕子", "あゆみ", "さくら", "優香", "真理子", "恵美",
+  "彩", "美穂", "麻衣", "愛", "友美", "陽子", "由美子", "智子", "千春", "萌",
+  "結衣", "葵", "凛", "芽依", "紬", "陽菜", "詩", "楓", "莉子", "杏",
+  "奈々", "真由美", "京子", "幸子", "和子", "洋子", "典子", "久美子", "直美", "明美",
+];
+
+const specialRequests = [
+  null, null, null, null, null, null, null,
+  "禁煙ルーム希望", "高層階希望", "朝食付きプラン", "レイトチェックアウト希望",
+  "ベビーベッド希望", "駐車場利用", "エキストラベッド希望", "静かな部屋希望",
+  "空港送迎希望", "アレルギー対応食希望", "記念日のためケーキ手配希望",
+  "家族旅行・子供用アメニティ希望", "車椅子対応の部屋希望",
+  "ペット同伴（小型犬）", "連泊割引適用希望", "眺望の良い部屋希望",
+  "早朝チェックイン希望", "近隣レストラン予約希望", "ルームサービス利用予定",
+  "会議室の利用希望", "ランドリーサービス希望", "タクシー手配希望",
+  "誕生日サプライズの演出希望", "新聞配達希望", "低反発枕に変更希望",
+];
+
+const phoneCarriers = ["090", "080", "070"];
+
+const roomsByType: Record<string, { room_number: string; price: number; maxGuests: number }[]> = {};
+for (const room of rooms) {
+  if (!roomsByType[room.room_type]) {
+    roomsByType[room.room_type] = [];
+  }
+  roomsByType[room.room_type].push({
+    room_number: room.room_number,
+    price: room.price_per_night,
+    maxGuests: room.max_guests,
+  });
+}
+
+const roomTypes = ["single", "double", "twin", "suite", "deluxe"];
+
+// Today = 2026-02-18
+const today = new Date(2026, 1, 18);
+
 interface ReservationDef {
   guest_name: string;
   guest_email: string;
@@ -85,33 +170,77 @@ interface ReservationDef {
   special_requests: string | null;
 }
 
-const reservations: ReservationDef[] = [
-  { guest_name: "田中太郎", guest_email: "tanaka@example.com", phone: "090-1234-5678", room_type: "single", room_number: "101", check_in_date: "2026-01-15", check_out_date: "2026-01-17", num_guests: 1, status: "checked_out", total_price: 16000, special_requests: null },
-  { guest_name: "佐藤花子", guest_email: "sato@example.com", phone: "090-2345-6789", room_type: "double", room_number: "103", check_in_date: "2026-01-20", check_out_date: "2026-01-23", num_guests: 2, status: "checked_out", total_price: 36000, special_requests: "禁煙ルーム希望" },
-  { guest_name: "鈴木一郎", guest_email: "suzuki@example.com", phone: "090-3456-7890", room_type: "twin", room_number: "204", check_in_date: "2026-02-01", check_out_date: "2026-02-03", num_guests: 2, status: "checked_out", total_price: 28000, special_requests: null },
-  { guest_name: "高橋美咲", guest_email: "takahashi@example.com", phone: "090-4567-8901", room_type: "suite", room_number: "305", check_in_date: "2026-02-10", check_out_date: "2026-02-13", num_guests: 3, status: "confirmed", total_price: 75000, special_requests: "ベビーベッド希望" },
-  { guest_name: "伊藤健太", guest_email: "ito@example.com", phone: "090-5678-9012", room_type: "deluxe", room_number: "406", check_in_date: "2026-02-14", check_out_date: "2026-02-16", num_guests: 2, status: "confirmed", total_price: 70000, special_requests: "記念日のためケーキ手配希望" },
-  { guest_name: "渡辺恵", guest_email: "watanabe@example.com", phone: "090-6789-0123", room_type: "single", room_number: "102", check_in_date: "2026-02-18", check_out_date: "2026-02-20", num_guests: 1, status: "checked_in", total_price: 16000, special_requests: null },
-  { guest_name: "山本大輔", guest_email: "yamamoto@example.com", phone: "090-7890-1234", room_type: "double", room_number: "203", check_in_date: "2026-02-18", check_out_date: "2026-02-21", num_guests: 2, status: "checked_in", total_price: 36000, special_requests: "高層階希望" },
-  { guest_name: "中村涼子", guest_email: "nakamura@example.com", phone: "090-8901-2345", room_type: "twin", room_number: "304", check_in_date: "2026-02-18", check_out_date: "2026-02-19", num_guests: 2, status: "checked_in", total_price: 14000, special_requests: null },
-  { guest_name: "小林誠", guest_email: "kobayashi@example.com", phone: "090-9012-3456", room_type: "single", room_number: "201", check_in_date: "2026-02-19", check_out_date: "2026-02-22", num_guests: 1, status: "confirmed", total_price: 24000, special_requests: "朝食付きプラン" },
-  { guest_name: "加藤裕子", guest_email: "kato@example.com", phone: "090-0123-4567", room_type: "suite", room_number: "505", check_in_date: "2026-02-20", check_out_date: "2026-02-23", num_guests: 2, status: "confirmed", total_price: 75000, special_requests: null },
-  { guest_name: "吉田翔太", guest_email: "yoshida@example.com", phone: "080-1111-2222", room_type: "deluxe", room_number: "506", check_in_date: "2026-02-22", check_out_date: "2026-02-25", num_guests: 4, status: "confirmed", total_price: 105000, special_requests: "家族旅行・子供用アメニティ希望" },
-  { guest_name: "松本あゆみ", guest_email: "matsumoto@example.com", phone: "080-2222-3333", room_type: "double", room_number: "303", check_in_date: "2026-02-25", check_out_date: "2026-02-27", num_guests: 2, status: "confirmed", total_price: 24000, special_requests: null },
-  { guest_name: "井上拓也", guest_email: "inoue@example.com", phone: "080-3333-4444", room_type: "twin", room_number: "404", check_in_date: "2026-03-01", check_out_date: "2026-03-03", num_guests: 2, status: "confirmed", total_price: 28000, special_requests: "駐車場利用" },
-  { guest_name: "木村さくら", guest_email: "kimura@example.com", phone: "080-4444-5555", room_type: "single", room_number: "301", check_in_date: "2026-03-01", check_out_date: "2026-03-04", num_guests: 1, status: "confirmed", total_price: 24000, special_requests: null },
-  { guest_name: "林修平", guest_email: "hayashi@example.com", phone: "080-5555-6666", room_type: "double", room_number: "403", check_in_date: "2026-03-05", check_out_date: "2026-03-07", num_guests: 2, status: "confirmed", total_price: 24000, special_requests: "レイトチェックアウト希望" },
-  { guest_name: "清水優香", guest_email: "shimizu@example.com", phone: "080-6666-7777", room_type: "suite", room_number: "105", check_in_date: "2026-03-08", check_out_date: "2026-03-11", num_guests: 3, status: "confirmed", total_price: 75000, special_requests: null },
-  { guest_name: "山田隆", guest_email: "yamada@example.com", phone: "080-7777-8888", room_type: "deluxe", room_number: "106", check_in_date: "2026-03-10", check_out_date: "2026-03-12", num_guests: 2, status: "confirmed", total_price: 70000, special_requests: "アレルギー対応食希望（卵・乳製品）" },
-  { guest_name: "阿部真理子", guest_email: "abe@example.com", phone: "080-8888-9999", room_type: "twin", room_number: "104", check_in_date: "2026-03-12", check_out_date: "2026-03-14", num_guests: 2, status: "confirmed", total_price: 28000, special_requests: null },
-  { guest_name: "森田康弘", guest_email: "morita@example.com", phone: "070-1111-2222", room_type: "single", room_number: "401", check_in_date: "2026-03-15", check_out_date: "2026-03-17", num_guests: 1, status: "confirmed", total_price: 16000, special_requests: "静かな部屋希望" },
-  { guest_name: "藤田恵美", guest_email: "fujita@example.com", phone: "070-2222-3333", room_type: "double", room_number: "503", check_in_date: "2026-03-18", check_out_date: "2026-03-21", num_guests: 2, status: "confirmed", total_price: 36000, special_requests: null },
-  { guest_name: "岡田勇気", guest_email: "okada@example.com", phone: "070-3333-4444", room_type: "twin", room_number: "504", check_in_date: "2026-03-20", check_out_date: "2026-03-22", num_guests: 2, status: "confirmed", total_price: 28000, special_requests: "エキストラベッド希望" },
-  { guest_name: "前田彩", guest_email: "maeda@example.com", phone: "070-4444-5555", room_type: "single", room_number: "501", check_in_date: "2026-01-25", check_out_date: "2026-01-27", num_guests: 1, status: "cancelled", total_price: 16000, special_requests: null },
-  { guest_name: "石田浩二", guest_email: "ishida@example.com", phone: "070-5555-6666", room_type: "double", room_number: "103", check_in_date: "2026-02-05", check_out_date: "2026-02-07", num_guests: 2, status: "cancelled", total_price: 24000, special_requests: "キャンセル理由: 出張中止" },
-  { guest_name: "上田美穂", guest_email: "ueda@example.com", phone: "070-6666-7777", room_type: "suite", room_number: "205", check_in_date: "2026-02-28", check_out_date: "2026-03-02", num_guests: 3, status: "confirmed", total_price: 50000, special_requests: null },
-  { guest_name: "西村隼人", guest_email: "nishimura@example.com", phone: "070-7777-8888", room_type: "deluxe", room_number: "206", check_in_date: "2026-03-25", check_out_date: "2026-03-28", num_guests: 4, status: "confirmed", total_price: 105000, special_requests: "空港送迎希望" },
-];
+const reservations: ReservationDef[] = [];
+const TARGET_COUNT = 1200;
+
+// Date range: 2025-10-01 ~ 2026-06-30 (9 months)
+const startDate = new Date(2025, 9, 1);
+const endDate = new Date(2026, 5, 30);
+const totalDays = Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+
+for (let i = 0; i < TARGET_COUNT; i++) {
+  const isFemale = rand() > 0.5;
+  const lastName = pick(lastNames);
+  const firstName = isFemale ? pick(firstNamesFemale) : pick(firstNamesMale);
+  const guestName = `${lastName}${firstName}`;
+
+  // Generate unique-ish email
+  const emailBase = `guest${i + 1}`;
+  const domains = ["example.com", "example.jp", "test.co.jp", "sample.ne.jp", "mail.example.com"];
+  const guestEmail = `${emailBase}@${pick(domains)}`;
+
+  const carrier = pick(phoneCarriers);
+  const phone = `${carrier}-${String(randInt(1000, 9999))}-${String(randInt(1000, 9999))}`;
+
+  const roomType = pick(roomTypes);
+  const roomInfo = pick(roomsByType[roomType]);
+  const roomNumber = roomInfo.room_number;
+
+  // Check-in date spread across the range
+  const checkInOffset = randInt(0, totalDays - 1);
+  const checkInDate = addDays(startDate, checkInOffset);
+  const nights = randInt(1, 5);
+  const checkOutDate = addDays(checkInDate, nights);
+
+  const numGuests = randInt(1, roomInfo.maxGuests);
+
+  // Determine status based on check-in date relative to today
+  let status: string;
+  if (checkInDate > today) {
+    // Future reservation
+    status = rand() < 0.08 ? "cancelled" : "confirmed";
+  } else if (checkOutDate <= today) {
+    // Past reservation
+    const r = rand();
+    if (r < 0.75) {
+      status = "checked_out";
+    } else if (r < 0.9) {
+      status = "cancelled";
+    } else {
+      status = "confirmed"; // no-show / late
+    }
+  } else {
+    // Currently staying
+    status = rand() < 0.85 ? "checked_in" : "confirmed";
+  }
+
+  const totalPrice = roomInfo.price * nights;
+  const specialRequest = pick(specialRequests);
+
+  reservations.push({
+    guest_name: guestName,
+    guest_email: guestEmail,
+    phone,
+    room_type: roomType,
+    room_number: roomNumber,
+    check_in_date: formatDate(checkInDate),
+    check_out_date: formatDate(checkOutDate),
+    num_guests: numGuests,
+    status,
+    total_price: totalPrice,
+    special_requests: specialRequest,
+  });
+}
 
 const insertReservation = db.prepare(
   `INSERT INTO reservations (guest_name, guest_email, phone, room_type, room_number, check_in_date, check_out_date, num_guests, status, total_price, special_requests) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -129,6 +258,21 @@ const insertReservationMany = db.transaction((reservations: ReservationDef[]) =>
 
 insertReservationMany(reservations);
 console.log(`✓ ${reservations.length} reservations inserted`);
+
+// Print summary
+const statusCounts: Record<string, number> = {};
+for (const r of reservations) {
+  statusCounts[r.status] = (statusCounts[r.status] || 0) + 1;
+}
+console.log("  Status breakdown:", statusCounts);
+
+const monthCounts: Record<string, number> = {};
+for (const r of reservations) {
+  const month = r.check_in_date.substring(0, 7);
+  monthCounts[month] = (monthCounts[month] || 0) + 1;
+}
+const sortedMonths = Object.entries(monthCounts).sort(([a], [b]) => a.localeCompare(b));
+console.log("  Monthly breakdown:", Object.fromEntries(sortedMonths));
 
 db.close();
 console.log("✓ Database seeded successfully at", DB_PATH);
