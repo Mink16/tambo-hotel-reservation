@@ -4,6 +4,7 @@ import { ReservationTable, reservationTableSchema } from "@/components/tambo/res
 import { ReservationCard, reservationCardSchema } from "@/components/tambo/reservation-card";
 import { RoomStatusBoard, roomStatusBoardSchema } from "@/components/tambo/room-status-board";
 import { ReservationStats, reservationStatsSchema } from "@/components/tambo/reservation-stats";
+import { RevenueByRoomType, revenueByRoomTypeSchema } from "@/components/tambo/revenue-by-room-type";
 
 // --- Components ---
 
@@ -31,6 +32,12 @@ export const tamboComponents: TamboComponent[] = [
     description: "予約の統計情報をダッシュボード形式で表示するコンポーネント。売上、稼働率、予約数などの集計表示に使用。",
     component: ReservationStats,
     propsSchema: reservationStatsSchema,
+  },
+  {
+    name: "RevenueByRoomType",
+    description: "部屋タイプ別の月別売上を積み上げ棒グラフと集計テーブルで表示するコンポーネント。部屋タイプごとの売上推移の分析に使用。",
+    component: RevenueByRoomType,
+    propsSchema: revenueByRoomTypeSchema,
   },
 ];
 
@@ -141,6 +148,20 @@ export const tamboTools: TamboTool[] = [
       });
       const reservation = await res.json();
       return { reservation };
+    },
+  },
+  {
+    name: "getRevenueByRoomType",
+    description:
+      "部屋タイプ別の月別売上データを取得する。結果はRevenueByRoomTypeで表示する。",
+    inputSchema: z.object({}),
+    outputSchema: z.object({
+      data: z.array(z.any()),
+    }),
+    tool: async () => {
+      const res = await fetch(`${BASE_URL}/api/reservations/revenue-by-room-type`);
+      const data = await res.json();
+      return { data };
     },
   },
   {

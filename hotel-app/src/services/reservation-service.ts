@@ -133,6 +133,17 @@ export function getReservationStats() {
   };
 }
 
+export function getRevenueByRoomTypeMonthly() {
+  const db = getDb();
+  const rows = db.prepare(
+    `SELECT substr(check_in_date, 1, 7) as month, room_type, SUM(total_price) as revenue, COUNT(*) as count
+     FROM reservations WHERE status != 'cancelled'
+     GROUP BY substr(check_in_date, 1, 7), room_type
+     ORDER BY month, room_type`
+  ).all() as { month: string; room_type: string; revenue: number; count: number }[];
+  return rows;
+}
+
 export function getRoomAvailability(checkIn: string, checkOut: string, roomType?: string): Room[] {
   const db = getDb();
   let query = `
